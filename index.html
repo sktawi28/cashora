@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cashora</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind Config for Font & Colors -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#3b82f6',
+                        darkBg: '#111827',
+                        darkCard: '#1f2937'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* إخفاء أسهم الإدخال الافتراضية للرقم */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        /* تحسينات للطباعة للهواتف والأجهزة */
+        @media print {
+            body > *:not(#print-section) {
+                display: none !important;
+            }
+            #print-section {
+                display: block !important;
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                background-color: white !important;
+                color: black !important;
+                padding: 10px;
+            }
+            @page {
+                margin: 0.5cm;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-darkBg text-gray-800 dark:text-gray-100 font-sans transition-colors duration-300 pb-28">
+
+    <!-- شريط التنقل (Header) -->
+    <header class="bg-white dark:bg-darkCard shadow-sm sticky top-0 z-10 no-print">
+        <div class="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-3 text-primary dark:text-blue-400">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" alt="الريال السعودي" class="h-8 w-auto dark:invert">
+                <h1 class="text-2xl font-bold">Cashora</h1>
+            </div>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="toggleReports()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition" title="التقارير المحفوظة">
+                    <i class="ph ph-receipt text-xl"></i>
+                </button>
+                <button onclick="toggleHistory()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition" title="السجل">
+                    <i class="ph ph-clock-counter-clockwise text-xl"></i>
+                </button>
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition" title="الوضع الليلي">
+                    <i id="theme-icon" class="ph ph-moon text-xl"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-3xl mx-auto px-4 mt-6">
+        
+        <!-- ترويسة الجدول -->
+        <div class="flex justify-between items-center bg-gray-200 dark:bg-gray-800 p-3 rounded-t-xl font-bold text-sm text-gray-600 dark:text-gray-300 print-border">
+            <div class="w-1/3 text-right">الفئة</div>
+            <div class="w-1/3 text-center">العدد</div>
+            <div class="w-1/3 text-left">المجموع</div>
+        </div>
+
+        <!-- قائمة الفئات (تتولد عبر JavaScript) -->
+        <div id="denominations-container" class="bg-white dark:bg-darkCard shadow-md rounded-b-xl overflow-hidden mb-6">
+            <!-- الفئات ستضاف هنا -->
+        </div>
+
+    </main>
+
+    <!-- الشريط السفلي العائم (Footer) -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white dark:bg-darkCard shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] border-t dark:border-gray-700 z-20 no-print">
+        <div class="max-w-3xl mx-auto px-4 py-2 sm:py-3">
+            
+            <div class="flex justify-between items-center mb-2 sm:mb-3">
+                <div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 font-semibold mb-0.5">الإجمالي الكلي</p>
+                    <div class="text-2xl sm:text-3xl font-black text-green-600 dark:text-green-400 flex items-center gap-1.5">
+                        <span id="grand-total">0.00</span>
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" alt="ريال سعودي" class="h-5 sm:h-6 w-auto dark:invert opacity-80 filter drop-shadow-sm mt-1">
+                    </div>
+                </div>
+                <div class="flex gap-1.5 sm:gap-2">
+                    <button onclick="resetCalculator()" class="flex items-center justify-center gap-1 px-3 py-1.5 text-red-500 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/40 rounded-lg transition">
+                        <i class="ph ph-trash text-lg sm:text-xl"></i>
+                        <span class="text-xs sm:text-sm font-bold">تصفير</span>
+                    </button>
+                    <button onclick="openSaveModal()" class="flex items-center justify-center gap-1 px-3 py-1.5 text-blue-500 bg-blue-50 hover:bg-blue-100 dark:bg-blue-900/20 dark:hover:bg-blue-900/40 rounded-lg transition">
+                        <i class="ph ph-floppy-disk text-lg sm:text-xl"></i>
+                        <span class="text-xs sm:text-sm font-bold">حفظ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- أزرار الإجراءات الإضافية -->
+            <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                <button onclick="shareWhatsApp()" class="bg-green-500 hover:bg-green-600 text-white py-2 sm:py-2.5 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i class="ph ph-whatsapp-logo text-lg sm:text-xl"></i>
+                    مشاركة واتساب
+                </button>
+                <button onclick="printReceipt()" class="bg-gray-800 hover:bg-gray-900 dark:bg-gray-600 dark:hover:bg-gray-500 text-white py-2 sm:py-2.5 rounded-xl text-sm sm:text-base font-bold flex items-center justify-center gap-1.5 transition shadow-sm">
+                    <i class="ph ph-printer text-lg sm:text-xl"></i>
+                    طباعة / PDF
+                </button>
+            </div>
+            
+        </div>
+    </div>
+
+    <!-- نافذة منبثقة (Modal) للسجل -->
+    <div id="history-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex-col justify-end opacity-0 transition-opacity duration-300 no-print">
+        <div class="bg-white dark:bg-darkCard w-full max-w-3xl mx-auto rounded-t-3xl p-6 h-[75vh] flex flex-col transform translate-y-full transition-transform duration-300" id="history-modal-content">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="ph ph-list-dashes text-primary"></i>
+                    سجل العمليات
+                </h2>
+                <button onclick="toggleHistory()" class="p-2 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <div id="history-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
+                <!-- عناصر السجل ستضاف هنا -->
+            </div>
+
+            <button onclick="clearHistory()" class="mt-4 w-full py-3 bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 font-bold rounded-xl hover:bg-red-200 transition flex justify-center items-center gap-2">
+                <i class="ph ph-trash"></i>
+                مسح جميع السجلات
+            </button>
+        </div>
+    </div>
+
+    <!-- صفحة (Modal) للتقارير اليومية الشاملة -->
+    <div id="reports-modal" class="fixed inset-0 bg-gray-50 dark:bg-darkBg z-50 hidden flex-col opacity-0 transition-opacity duration-300 no-print">
+        <div class="bg-white dark:bg-darkCard shadow-sm sticky top-0 z-10 border-b dark:border-gray-700">
+            <div class="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="ph ph-receipt text-primary"></i>
+                    التقارير المحفوظة
+                </h2>
+                <button onclick="toggleReports()" class="p-2 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div id="reports-content" class="flex-1 overflow-y-auto p-4 max-w-3xl mx-auto w-full space-y-4">
+            <!-- سيتم إضافة التقارير هنا -->
+        </div>
+
+        <div class="max-w-3xl mx-auto w-full p-4 bg-white dark:bg-darkCard border-t dark:border-gray-700">
+            <button onclick="clearHistory()" class="w-full py-3 bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 font-bold rounded-xl hover:bg-red-200 transition flex justify-center items-center gap-2">
+                <i class="ph ph-trash"></i>
+                مسح جميع التقارير
+            </button>
+        </div>
+    </div>
+
+    <!-- نافذة حفظ العملية (الجديدة) -->
+    <div id="save-modal" class="fixed inset-0 bg-black/60 z-[60] hidden flex-col justify-center items-center opacity-0 transition-opacity duration-300 no-print px-4">
+        <div class="bg-white dark:bg-darkCard w-full max-w-sm rounded-3xl p-6 transform scale-95 transition-transform duration-300" id="save-modal-content">
+            <div class="flex justify-between items-center mb-5">
+                <h3 id="save-modal-title" class="text-xl font-bold flex items-center gap-2 text-gray-800 dark:text-gray-100">
+                    <i class="ph ph-folder-plus text-primary text-2xl"></i>
+                    حفظ العملية
+                </h3>
+                <button onclick="closeSaveModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="mb-5">
+                <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">اسم المجموعة / نوع العملية</label>
+                <input type="text" id="transaction-category" placeholder="مثال: مبيعات، مصروف، عهدة..." class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary transition">
+            </div>
+            
+            <div class="flex flex-wrap gap-2 mb-6">
+                <button onclick="setCategory('مبيعات اليوم')" class="px-3 py-1.5 bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 rounded-lg text-sm font-bold hover:bg-blue-200 transition">مبيعات اليوم</button>
+                <button onclick="setCategory('مصروف')" class="px-3 py-1.5 bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 rounded-lg text-sm font-bold hover:bg-red-200 transition">مصروف</button>
+                <button onclick="setCategory('عهدة')" class="px-3 py-1.5 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 rounded-lg text-sm font-bold hover:bg-purple-200 transition">عهدة</button>
+                <button onclick="setCategory('صرف راتب')" class="px-3 py-1.5 bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300 rounded-lg text-sm font-bold hover:bg-green-200 transition">صرف راتب</button>
+            </div>
+            
+            <div class="flex gap-3">
+                <button onclick="confirmSave()" class="flex-1 bg-primary text-white py-3 rounded-xl font-bold hover:bg-blue-600 transition flex justify-center items-center gap-2">
+                    <i class="ph ph-check-circle text-xl"></i>
+                    <span id="confirm-save-text">تأكيد الحفظ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية الطباعة المخفية -->
+    <div id="print-section" class="hidden"></div>
+
+    <!-- كود JavaScript -->
+    <script>
+        // إعداد الفئات النقدية
+        const denominations = [
+            { value: 500, label: "500 ريال", color: "bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 border-purple-200", icon: "500" },
+            { value: 200, label: "200 ريال", color: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border-amber-200", icon: "200" },
+            { value: 100, label: "100 ريال", color: "bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 border-red-200", icon: "100" },
+            { value: 50, label: "50 ريال",  color: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border-green-200", icon: "50" },
+            { value: 20, label: "20 ريال",  color: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 border-blue-200", icon: "20" },
+            { value: 10, label: "10 ريال",  color: "bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 border-orange-200", icon: "10" },
+            { value: 5,  label: "5 ريال",   color: "bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300 border-pink-200", icon: "5" },
+            { value: 2,  label: "2 ريال",   color: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300 border-yellow-200", icon: "2" },
+            { value: 1,  label: "1 ريال",   color: "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 border-teal-200", icon: "1" },
+            { value: 0.5, label: "50 هللة", color: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-gray-300", icon: "½" },
+            { value: 0.25, label: "25 هللة", color: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-gray-300", icon: "¼" },
+            { value: 0.10, label: "10 هللات", color: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-gray-300", icon: "10" },
+            { value: 0.05, label: "5 هللات", color: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300 border-gray-300", icon: "5" }
+        ];
+
+        let counts = {};
+        let editingTransactionId = null; // متغير لتتبع ما إذا كنا في وضع التعديل
+
+        // التهيئة عند التحميل
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            const savedCounts = JSON.parse(localStorage.getItem('currentCounts') || '{}');
+            denominations.forEach(denom => {
+                counts[denom.value] = savedCounts[denom.value] || 0;
+            });
+            renderDenominations();
+            calculate();
+            loadHistory();
+        });
+
+        function renderDenominations() {
+            const container = document.getElementById('denominations-container');
+            container.innerHTML = '';
+
+            denominations.forEach((denom, index) => {
+                const countVal = counts[denom.value] || 0;
+                const isLast = index === denominations.length - 1;
+                const borderClass = isLast ? '' : 'border-b border-gray-100 dark:border-gray-700 print-border';
+
+                const rowHtml = `
+                    <div class="flex items-center justify-between p-4 ${borderClass} hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                        <div class="w-1/3 flex items-center gap-2">
+                            <div class="hidden sm:flex items-center justify-center w-10 h-10 rounded-full border-2 ${denom.color} font-black text-sm">
+                                ${denom.icon}
+                            </div>
+                            <span class="font-bold text-sm sm:text-lg px-2 py-1 rounded-md border ${denom.color}">
+                                ${denom.label}
+                            </span>
+                        </div>
+                        <div class="w-1/3 flex items-center justify-center gap-1 sm:gap-3 dir-ltr">
+                            <button onclick="updateCount(${denom.value}, -1)" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/50 flex items-center justify-center transition text-xl font-bold no-print">-</button>
+                            <input type="number" id="input-${denom.value}" class="w-14 sm:w-16 h-8 sm:h-10 text-center text-lg sm:text-xl font-bold bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary transition" value="${countVal}" min="0" inputmode="numeric" oninput="handleInput(${denom.value}, this.value)" onfocus="this.select()">
+                            <button onclick="updateCount(${denom.value}, 1)" class="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gray-100 dark:bg-gray-700 hover:bg-green-100 hover:text-green-600 dark:hover:bg-green-900/50 flex items-center justify-center transition text-xl font-bold no-print">+</button>
+                        </div>
+                        <div class="w-1/3 text-left">
+                            <div class="inline-flex items-center justify-end gap-1">
+                                <span id="subtotal-${denom.value}" class="text-lg sm:text-xl font-bold text-gray-800 dark:text-gray-200">0.00</span>
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="h-3 sm:h-4 w-auto dark:invert opacity-60 mt-1">
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHtml);
+            });
+        }
+
+        function handleInput(value, inputValue) {
+            let count = parseInt(inputValue);
+            if (isNaN(count) || count < 0) count = 0;
+            counts[value] = count;
+            calculate();
+        }
+
+        function updateCount(value, change) {
+            const inputElement = document.getElementById(`input-${value}`);
+            let currentCount = parseInt(inputElement.value) || 0;
+            let newCount = currentCount + change;
+            if (newCount < 0) newCount = 0;
+            inputElement.value = newCount;
+            counts[value] = newCount;
+            calculate();
+        }
+
+        function calculate() {
+            let grandTotal = 0;
+            denominations.forEach(denom => {
+                const count = counts[denom.value];
+                const subtotal = count * denom.value;
+                grandTotal += subtotal;
+                document.getElementById(`subtotal-${denom.value}`).innerText = subtotal.toFixed(2);
+            });
+            document.getElementById('grand-total').innerText = grandTotal.toFixed(2);
+            localStorage.setItem('currentCounts', JSON.stringify(counts));
+        }
+
+        function resetCalculator() {
+            denominations.forEach(denom => {
+                counts[denom.value] = 0;
+                document.getElementById(`input-${denom.value}`).value = '0';
+            });
+            editingTransactionId = null; // إنهاء وضع التعديل عند التصفير
+            calculate();
+        }
+
+        // --- ميزة الواتساب (رسالة نصية متوافقة 100% مع الهواتف) ---
+        function shareWhatsApp() {
+            let grandTotal = 0;
+            let hasItems = false;
+            let message = "*📊 كشف حساب Cashora*\n\n";
+
+            denominations.forEach(denom => {
+                const count = counts[denom.value];
+                if (count > 0) {
+                    hasItems = true;
+                    const subtotal = count * denom.value;
+                    grandTotal += subtotal;
+                    message += `▪️ ${count} × ${denom.label} = ${subtotal.toFixed(2)} ريال\n`;
+                }
+            });
+
+            if (!hasItems) {
+                alert("يرجى إدخال أرقام أولاً لتتمكن من المشاركة.");
+                return;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-SA') + ' - ' + now.toLocaleTimeString('ar-SA');
+
+            message += `\n*💰 الإجمالي الكلي: ${grandTotal.toFixed(2)} ريال*\n`;
+            message += `🕒 ${dateStr}\n`;
+
+            // توجيه لفتح تطبيق الواتساب مباشرة
+            const encodedMessage = encodeURIComponent(message);
+            window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+        }
+
+        // --- ميزة الطباعة / PDF (متوافقة مع الهواتف والأجهزة) ---
+        function printReceipt() {
+            let grandTotal = 0;
+            let hasItems = false;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-SA') + ' - ' + now.toLocaleTimeString('ar-SA');
+
+            let receiptHTML = `
+                <div style="direction: rtl; font-family: 'Cairo', sans-serif; padding: 20px; max-width: 100%; margin: 0 auto; color: black; background: white;">
+                    <div style="text-align: center; border-bottom: 2px dashed #000; padding-bottom: 15px; margin-bottom: 15px;">
+                        <h2 style="margin: 0; font-size: 26px; font-weight: 800;">Cashora</h2>
+                        <p style="margin: 5px 0 0; font-size: 14px; color: #333;">كشف حساب تفصيلي</p>
+                        <p style="margin: 5px 0 0; font-size: 12px; color: #666;">التاريخ: ${dateStr}</p>
+                    </div>
+                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 16px;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid #000;">
+                                <th style="text-align: right; padding: 8px 0;">الفئة</th>
+                                <th style="text-align: center; padding: 8px 0;">العدد</th>
+                                <th style="text-align: left; padding: 8px 0;">المجموع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            denominations.forEach(denom => {
+                const count = counts[denom.value];
+                if (count > 0) {
+                    hasItems = true;
+                    const subtotal = count * denom.value;
+                    grandTotal += subtotal;
+                    receiptHTML += `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="text-align: right; padding: 8px 0; font-weight: bold;">${denom.label}</td>
+                            <td style="text-align: center; padding: 8px 0;">${count}</td>
+                            <td style="text-align: left; padding: 8px 0;">${subtotal.toFixed(2)}</td>
+                        </tr>
+                    `;
+                }
+            });
+
+            if (!hasItems) {
+                alert("يرجى إدخال أرقام أولاً للطباعة.");
+                return;
+            }
+
+            receiptHTML += `
+                        </tbody>
+                    </table>
+                    <div style="border-top: 2px dashed #000; padding-top: 15px; text-align: left; font-size: 22px; font-weight: 900;">
+                        الإجمالي: ${grandTotal.toFixed(2)} ريال
+                    </div>
+                    <div style="text-align: center; margin-top: 30px; font-size: 12px; color: #666;">
+                        تم الحساب بواسطة تطبيق Cashora
+                    </div>
+                </div>
+            `;
+
+            // وضع الفاتورة في الحاوية المخفية ثم استدعاء نافذة الطباعة
+            const printSection = document.getElementById('print-section');
+            printSection.innerHTML = receiptHTML;
+            window.print();
+        }
+
+        // --- التخزين والسجل ---
+        function openSaveModal() {
+            let grandTotal = 0;
+            denominations.forEach(denom => {
+                grandTotal += counts[denom.value] * denom.value;
+            });
+
+            if (grandTotal === 0) {
+                alert("لا توجد مبالغ لحفظها!");
+                return;
+            }
+
+            let catInput = document.getElementById('transaction-category');
+            let modalTitle = document.getElementById('save-modal-title');
+            let confirmBtnText = document.getElementById('confirm-save-text');
+
+            if (editingTransactionId) {
+                // إذا كنا في وضع التعديل، جلب الاسم القديم وتغيير النصوص
+                let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+                const trans = history.find(t => t.id === editingTransactionId);
+                catInput.value = trans ? trans.category : '';
+                modalTitle.innerHTML = '<i class="ph ph-pencil-simple text-primary text-2xl"></i> تحديث العملية';
+                confirmBtnText.innerText = 'تأكيد التحديث';
+            } else {
+                // وضع الحفظ الطبيعي
+                catInput.value = '';
+                modalTitle.innerHTML = '<i class="ph ph-folder-plus text-primary text-2xl"></i> حفظ العملية';
+                confirmBtnText.innerText = 'تأكيد الحفظ';
+            }
+
+            const modal = document.getElementById('save-modal');
+            const content = document.getElementById('save-modal-content');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+                content.classList.add('scale-100');
+            }, 10);
+        }
+
+        function closeSaveModal() {
+            const modal = document.getElementById('save-modal');
+            const content = document.getElementById('save-modal-content');
+            
+            modal.classList.add('opacity-0');
+            content.classList.remove('scale-100');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function setCategory(val) {
+            document.getElementById('transaction-category').value = val;
+        }
+
+        function confirmSave() {
+            let grandTotal = 0;
+            let details = [];
+            
+            denominations.forEach(denom => {
+                const count = counts[denom.value];
+                if (count > 0) {
+                    const subtotal = count * denom.value;
+                    grandTotal += subtotal;
+                    details.push({ label: denom.label, count: count, subtotal: subtotal });
+                }
+            });
+
+            if (grandTotal === 0) return;
+
+            let category = document.getElementById('transaction-category').value.trim();
+            if (!category) category = "عملية غير مسماة";
+
+            let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+
+            if (editingTransactionId) {
+                // تحديث العملية الموجودة
+                const index = history.findIndex(t => t.id === editingTransactionId);
+                if (index !== -1) {
+                    history[index].category = category;
+                    history[index].total = grandTotal;
+                    history[index].details = details;
+                }
+                editingTransactionId = null; // إنهاء وضع التعديل
+                alert(`تم تحديث التقرير بنجاح (${category}).`);
+            } else {
+                // حفظ كعملية جديدة
+                const transaction = {
+                    id: Date.now(),
+                    date: new Date().toLocaleString('ar-SA'),
+                    category: category,
+                    total: grandTotal,
+                    details: details
+                };
+                history.unshift(transaction); 
+                if(history.length > 50) history.pop();
+                alert(`تم حفظ مبلغ ${grandTotal.toFixed(2)} ريال بنجاح (${category}).`);
+            }
+
+            localStorage.setItem('cashHistory', JSON.stringify(history));
+            
+            closeSaveModal();
+            loadHistory();
+            if(!document.getElementById('reports-modal').classList.contains('hidden')) loadReports();
+            resetCalculator();
+        }
+
+        function loadHistory() {
+            const historyList = document.getElementById('history-list');
+            let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="text-center text-gray-500 py-10">لا يوجد سجلات سابقة.</div>';
+                return;
+            }
+
+            historyList.innerHTML = '';
+            history.forEach(item => {
+                let detailsText = item.details.map(d => `${d.count}×(${d.label})`).join('، ');
+                let categoryText = item.category || 'عملية غير مسماة';
+                
+                const html = `
+                    <div class="bg-gray-50 dark:bg-gray-800 p-4 rounded-xl border dark:border-gray-700 flex justify-between items-center group">
+                        <div class="flex-1">
+                            <div class="text-primary dark:text-blue-400 font-bold text-sm mb-1">${categoryText}</div>
+                            <div class="text-xs text-gray-500 dark:text-gray-400 mb-1 flex items-center gap-1"><i class="ph ph-clock"></i> ${item.date}</div>
+                            <div class="text-sm font-semibold text-gray-700 dark:text-gray-300 truncate max-w-[200px] sm:max-w-xs">${detailsText}</div>
+                            <div class="text-lg font-black text-green-600 dark:text-green-400 flex items-center gap-1 mt-1">
+                                ${item.total.toFixed(2)}
+                                <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="h-4 w-auto dark:invert opacity-70">
+                            </div>
+                        </div>
+                        <button onclick="deleteSingleTransaction(${item.id})" class="p-2 text-red-400 hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/40 rounded-lg transition" title="حذف هذه العملية">
+                            <i class="ph ph-trash text-xl"></i>
+                        </button>
+                    </div>
+                `;
+                historyList.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        // مسح الكل
+        function clearHistory() {
+            if (confirm('هل أنت متأكد من مسح جميع السجلات والتقارير بشكل نهائي؟')) {
+                localStorage.removeItem('cashHistory');
+                loadHistory();
+                loadReports();
+            }
+        }
+
+        // مسح عملية واحدة (جديد)
+        function deleteSingleTransaction(id) {
+            if (confirm('هل أنت متأكد من حذف هذه العملية؟')) {
+                let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+                history = history.filter(item => item.id !== id);
+                localStorage.setItem('cashHistory', JSON.stringify(history));
+                
+                loadHistory();
+                if(!document.getElementById('reports-modal').classList.contains('hidden')) {
+                    loadReports();
+                }
+            }
+        }
+
+        // --- التقارير اليومية ---
+        function toggleReports() {
+            const modal = document.getElementById('reports-modal');
+            if (modal.classList.contains('hidden')) {
+                loadReports();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            } else {
+                modal.classList.add('opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function loadReports() {
+            const container = document.getElementById('reports-content');
+            let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+
+            if (history.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-20 font-bold text-lg"><i class="ph ph-file-x text-4xl block mb-2 text-gray-300 dark:text-gray-600"></i> لا توجد تقارير سابقة</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            
+            history.forEach((trans, index) => {
+                const transId = `report-details-${index}`;
+                const dateObj = new Date(trans.id);
+                const dateStr = dateObj.toLocaleDateString('ar-SA');
+                const timeStr = dateObj.toLocaleTimeString('ar-SA', {hour: '2-digit', minute:'2-digit'});
+                const categoryText = trans.category || 'عملية غير مسماة';
+                
+                let html = `
+                    <div class="bg-white dark:bg-darkCard rounded-2xl border dark:border-gray-700 shadow-sm overflow-hidden mb-4">
+                        <div class="bg-gray-50 dark:bg-gray-800 p-4 flex justify-between items-center cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 transition" onclick="toggleDayDetails('${transId}')">
+                            <div class="font-bold text-base sm:text-lg flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
+                                <div class="flex items-center gap-2 text-primary dark:text-blue-400">
+                                    <i class="ph ph-folder-open text-xl"></i>
+                                    ${categoryText}
+                                </div>
+                                <span class="text-xs font-normal text-gray-500 dark:text-gray-400 bg-gray-200 dark:bg-gray-700 px-2 py-1 rounded-full w-fit">${dateStr} - ${timeStr}</span>
+                            </div>
+                            <div class="flex items-center gap-2 sm:gap-3">
+                                <div class="text-lg sm:text-xl font-black text-green-600 dark:text-green-400 flex items-center gap-1">
+                                    ${trans.total.toFixed(2)}
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="h-4 sm:h-5 w-auto dark:invert opacity-80 mt-1">
+                                </div>
+                                <i class="ph ph-caret-down text-gray-400 transition-transform duration-300" id="icon-${transId}"></i>
+                            </div>
+                        </div>
+                        <div id="${transId}" class="hidden flex-col divide-y divide-gray-100 dark:divide-gray-800">
+                `;
+
+                trans.details.forEach(d => {
+                    html += `
+                            <div class="p-4 bg-white dark:bg-darkCard flex justify-between items-center hover:bg-gray-50 dark:hover:bg-gray-800/50 transition">
+                                <div class="flex-1 flex items-center gap-3">
+                                    <div class="font-bold text-gray-800 dark:text-gray-200">${d.label}</div>
+                                    <div class="text-sm text-gray-500 dark:text-gray-400">(${d.count} ورقة/قطعة)</div>
+                                </div>
+                                <div class="font-bold text-gray-800 dark:text-gray-200 flex items-center gap-1">
+                                    ${d.subtotal.toFixed(2)}
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/9/98/Saudi_Riyal_Symbol.svg" class="h-3 w-auto dark:invert opacity-60">
+                                </div>
+                            </div>
+                    `;
+                });
+
+                html += `
+                            <div class="p-4 bg-gray-50 dark:bg-gray-800/50 flex flex-wrap justify-end gap-2">
+                                <button onclick="editTransaction(${trans.id})" class="flex items-center gap-2 px-4 py-2 text-sm text-blue-500 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg transition font-bold" title="تعديل هذا التقرير">
+                                    <i class="ph ph-pencil-simple text-lg"></i>
+                                    تعديل
+                                </button>
+                                <button onclick="deleteSingleTransaction(${trans.id})" class="flex items-center gap-2 px-4 py-2 text-sm text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-lg transition font-bold" title="حذف هذا التقرير">
+                                    <i class="ph ph-trash text-lg"></i>
+                                    حذف
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        // دالة التعديل (الجديدة)
+        function editTransaction(id) {
+            let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
+            const trans = history.find(t => t.id === id);
+            if (!trans) return;
+
+            editingTransactionId = id; // تفعيل وضع التعديل
+
+            // تصفير الخانات أولاً
+            denominations.forEach(denom => {
+                counts[denom.value] = 0;
+                document.getElementById(`input-${denom.value}`).value = '0';
+            });
+
+            // تعبئة الخانات بقيم التقرير
+            trans.details.forEach(d => {
+                const denomObj = denominations.find(den => den.label === d.label);
+                if (denomObj) {
+                    counts[denomObj.value] = d.count;
+                    document.getElementById(`input-${denomObj.value}`).value = d.count;
+                }
+            });
+
+            calculate(); // إعادة الحساب
+
+            // إغلاق نافذة التقارير والعودة للحاسبة
+            toggleReports();
+            
+            // تمرير الشاشة للأعلى لرؤية الحاسبة بوضوح
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleDayDetails(dayId) {
+            const detailsDiv = document.getElementById(dayId);
+            const icon = document.getElementById(`icon-${dayId}`);
+            
+            if (detailsDiv.classList.contains('hidden')) {
+                detailsDiv.classList.remove('hidden');
+                detailsDiv.classList.add('flex');
+                icon.classList.add('rotate-180');
+            } else {
+                detailsDiv.classList.add('hidden');
+                detailsDiv.classList.remove('flex');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        function toggleHistory() {
+            const modal = document.getElementById('history-modal');
+            const content = document.getElementById('history-modal-content');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    modal.classList.remove('opacity-0');
+                    content.classList.remove('translate-y-full');
+                }, 10);
+            } else {
+                modal.classList.add('opacity-0');
+                content.classList.add('translate-y-full');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function initTheme() {
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('theme-icon').classList.replace('ph-moon', 'ph-sun');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.getElementById('theme-icon').classList.replace('ph-sun', 'ph-moon');
+            }
+        }
+
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            const icon = document.getElementById('theme-icon');
+            if (isDark) {
+                localStorage.theme = 'dark';
+                icon.classList.replace('ph-moon', 'ph-sun');
+            } else {
+                localStorage.theme = 'light';
+                icon.classList.replace('ph-sun', 'ph-moon');
+            }
+        }
+    </script>
+</body>
+</html>
