@@ -75,6 +75,9 @@
                 <h1 class="text-2xl font-bold">Cashora</h1>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openDistributionModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-green-600 dark:text-green-400" title="توزيع الأموال على الشركاء">
+                    <i class="ph ph-users-three text-xl"></i>
+                </button>
                 <button onclick="toggleReports()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition" title="التقارير المحفوظة">
                     <i class="ph ph-receipt text-xl"></i>
                 </button>
@@ -145,7 +148,7 @@
     </div>
 
     <!-- نافذة منبثقة (Modal) للسجل -->
-    <div id="history-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex-col justify-end opacity-0 transition-opacity duration-300 no-print">
+    <div id="history-modal" class="fixed inset-0 bg-black/60 z-[60] hidden flex-col justify-end opacity-0 transition-opacity duration-300 no-print">
         <div class="bg-white dark:bg-darkCard w-full max-w-3xl mx-auto rounded-t-3xl p-6 h-[75vh] flex flex-col transform translate-y-full transition-transform duration-300" id="history-modal-content">
             <div class="flex justify-between items-center mb-6">
                 <h2 class="text-2xl font-bold flex items-center gap-2">
@@ -169,7 +172,7 @@
     </div>
 
     <!-- صفحة (Modal) للتقارير اليومية الشاملة -->
-    <div id="reports-modal" class="fixed inset-0 bg-gray-50 dark:bg-darkBg z-50 hidden flex-col opacity-0 transition-opacity duration-300 no-print">
+    <div id="reports-modal" class="fixed inset-0 bg-gray-50 dark:bg-darkBg z-[60] hidden flex-col opacity-0 transition-opacity duration-300 no-print">
         <div class="bg-white dark:bg-darkCard shadow-sm sticky top-0 z-10 border-b dark:border-gray-700">
             <div class="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
                 <h2 class="text-2xl font-bold flex items-center gap-2">
@@ -228,6 +231,104 @@
         </div>
     </div>
 
+    <!-- نافذة توزيع الشركاء (Modal) -->
+    <div id="distribution-modal" class="fixed inset-0 bg-gray-50 dark:bg-darkBg z-[60] hidden flex-col opacity-0 transition-opacity duration-300 no-print">
+        <div class="bg-white dark:bg-darkCard shadow-sm sticky top-0 z-10 border-b dark:border-gray-700">
+            <div class="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
+                <h2 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="ph ph-users-three text-primary"></i>
+                    توزيع الأرباح والشركاء
+                </h2>
+                <button onclick="closeDistributionModal()" class="p-2 bg-gray-100 dark:bg-gray-800 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700 transition">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 max-w-3xl mx-auto w-full space-y-6">
+            <!-- إعدادات التوزيع -->
+            <div class="bg-white dark:bg-darkCard rounded-2xl border dark:border-gray-700 p-4 shadow-sm">
+                <div class="flex justify-between items-center mb-4 pb-4 border-b dark:border-gray-700">
+                    <label class="font-bold text-gray-700 dark:text-gray-300">المبلغ الإجمالي المتوفر:</label>
+                    <div class="text-2xl font-black text-green-600 dark:text-green-400" id="dist-total-display">0.00</div>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">طريقة التوزيع</label>
+                        <select id="dist-mode" onchange="changeDistMode()" class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-xl bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-100 font-bold focus:outline-none focus:ring-2 focus:ring-primary">
+                            <option value="equal">توزيع بالتساوي</option>
+                            <option value="percent">حسب النسبة المئوية (%)</option>
+                            <option value="amount">مبالغ مخصصة (يدوي)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">عدد الشركاء / المستفيدين</label>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changePartnersCount(-1)" class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 flex items-center justify-center font-bold text-xl">-</button>
+                            <input type="number" id="dist-count" value="2" readonly class="flex-1 h-12 text-center font-black text-lg bg-gray-50 dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl">
+                            <button onclick="changePartnersCount(1)" class="w-12 h-12 rounded-xl bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 flex items-center justify-center font-bold text-xl">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dist-inputs" class="space-y-3">
+                    <!-- حقول الشركاء ستتولد هنا -->
+                </div>
+
+                <button onclick="calculateDistribution()" class="w-full mt-6 py-3.5 bg-primary text-white font-bold text-lg rounded-xl hover:bg-blue-600 transition flex justify-center items-center gap-2 shadow-sm">
+                    <i class="ph ph-calculator text-xl"></i>
+                    حساب وتوزيع الفئات النقدية
+                </button>
+            </div>
+
+            <!-- النتائج -->
+            <div id="dist-results" class="space-y-4 hidden pb-10">
+                <!-- نتائج التوزيع ستظهر هنا -->
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تفاصيل الشريك (Modal) -->
+    <div id="partner-details-modal" class="fixed inset-0 bg-black/60 z-[70] hidden flex-col justify-end sm:justify-center items-center opacity-0 transition-opacity duration-300 no-print px-0 sm:px-4">
+        <div class="bg-white dark:bg-darkCard w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-6 transform translate-y-full sm:translate-y-0 sm:scale-95 transition-transform duration-300 max-h-[85vh] flex flex-col" id="partner-details-content">
+            <div class="flex justify-between items-center mb-5 pb-4 border-b dark:border-gray-700">
+                <h3 id="partner-modal-title" class="text-xl font-black flex items-center gap-2 text-gray-800 dark:text-gray-100">
+                    <i class="ph ph-user-circle text-primary text-3xl"></i>
+                    <span id="partner-modal-name">اسم الشريك</span>
+                </h3>
+                <button onclick="closePartnerModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 bg-gray-100 dark:bg-gray-800 p-2 rounded-full transition">
+                    <i class="ph ph-x text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="flex justify-between items-center bg-gray-50 dark:bg-gray-800/50 p-4 rounded-xl mb-4 border border-gray-100 dark:border-gray-700">
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 font-bold mb-1">المستحق</div>
+                    <div id="partner-modal-target" class="font-black text-lg text-gray-800 dark:text-gray-100">0.00</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 font-bold mb-1">المستلم</div>
+                    <div id="partner-modal-received" class="font-black text-lg text-green-600 dark:text-green-400">0.00</div>
+                </div>
+                <div class="text-center">
+                    <div class="text-xs text-gray-500 font-bold mb-1">الحالة</div>
+                    <div id="partner-modal-status" class="text-sm font-bold px-2 py-0.5 rounded-md">مكتمل</div>
+                </div>
+            </div>
+
+            <div class="overflow-y-auto flex-1 pr-1 custom-scrollbar">
+                <h4 class="font-bold text-gray-700 dark:text-gray-300 mb-3 text-sm">الفئات النقدية التي حصل عليها:</h4>
+                <div id="partner-modal-bills" class="space-y-2">
+                    <!-- سيتم إضافة الفئات هنا -->
+                </div>
+            </div>
+            
+            <button onclick="closePartnerModal()" class="w-full mt-5 py-3.5 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-bold text-lg rounded-xl hover:bg-gray-300 dark:hover:bg-gray-600 transition shadow-sm">
+                إغلاق التفاصيل
+            </button>
+        </div>
+    </div>
+
     <!-- حاوية الطباعة المخفية -->
     <div id="print-section" class="hidden"></div>
 
@@ -251,9 +352,8 @@
         ];
 
         let counts = {};
-        let editingTransactionId = null; // متغير لتتبع ما إذا كنا في وضع التعديل
+        let editingTransactionId = null; 
 
-        // التهيئة عند التحميل
         document.addEventListener('DOMContentLoaded', () => {
             initTheme();
             const savedCounts = JSON.parse(localStorage.getItem('currentCounts') || '{}');
@@ -335,11 +435,10 @@
                 counts[denom.value] = 0;
                 document.getElementById(`input-${denom.value}`).value = '0';
             });
-            editingTransactionId = null; // إنهاء وضع التعديل عند التصفير
+            editingTransactionId = null;
             calculate();
         }
 
-        // --- ميزة الواتساب (رسالة نصية متوافقة 100% مع الهواتف) ---
         function shareWhatsApp() {
             let grandTotal = 0;
             let hasItems = false;
@@ -366,12 +465,10 @@
             message += `\n*💰 الإجمالي الكلي: ${grandTotal.toFixed(2)} ريال*\n`;
             message += `🕒 ${dateStr}\n`;
 
-            // توجيه لفتح تطبيق الواتساب مباشرة
             const encodedMessage = encodeURIComponent(message);
             window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
         }
 
-        // --- ميزة الطباعة / PDF (متوافقة مع الهواتف والأجهزة) ---
         function printReceipt() {
             let grandTotal = 0;
             let hasItems = false;
@@ -429,13 +526,11 @@
                 </div>
             `;
 
-            // وضع الفاتورة في الحاوية المخفية ثم استدعاء نافذة الطباعة
             const printSection = document.getElementById('print-section');
             printSection.innerHTML = receiptHTML;
             window.print();
         }
 
-        // --- التخزين والسجل ---
         function openSaveModal() {
             let grandTotal = 0;
             denominations.forEach(denom => {
@@ -452,14 +547,12 @@
             let confirmBtnText = document.getElementById('confirm-save-text');
 
             if (editingTransactionId) {
-                // إذا كنا في وضع التعديل، جلب الاسم القديم وتغيير النصوص
                 let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
                 const trans = history.find(t => t.id === editingTransactionId);
                 catInput.value = trans ? trans.category : '';
                 modalTitle.innerHTML = '<i class="ph ph-pencil-simple text-primary text-2xl"></i> تحديث العملية';
                 confirmBtnText.innerText = 'تأكيد التحديث';
             } else {
-                // وضع الحفظ الطبيعي
                 catInput.value = '';
                 modalTitle.innerHTML = '<i class="ph ph-folder-plus text-primary text-2xl"></i> حفظ العملية';
                 confirmBtnText.innerText = 'تأكيد الحفظ';
@@ -515,17 +608,15 @@
             let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
 
             if (editingTransactionId) {
-                // تحديث العملية الموجودة
                 const index = history.findIndex(t => t.id === editingTransactionId);
                 if (index !== -1) {
                     history[index].category = category;
                     history[index].total = grandTotal;
                     history[index].details = details;
                 }
-                editingTransactionId = null; // إنهاء وضع التعديل
+                editingTransactionId = null;
                 alert(`تم تحديث التقرير بنجاح (${category}).`);
             } else {
-                // حفظ كعملية جديدة
                 const transaction = {
                     id: Date.now(),
                     date: new Date().toLocaleString('ar-SA'),
@@ -548,6 +639,8 @@
 
         function loadHistory() {
             const historyList = document.getElementById('history-list');
+            if (!historyList) return; // حماية إضافية من الأخطاء
+
             let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
 
             if (history.length === 0) {
@@ -580,7 +673,6 @@
             });
         }
 
-        // مسح الكل
         function clearHistory() {
             if (confirm('هل أنت متأكد من مسح جميع السجلات والتقارير بشكل نهائي؟')) {
                 localStorage.removeItem('cashHistory');
@@ -589,7 +681,6 @@
             }
         }
 
-        // مسح عملية واحدة (جديد)
         function deleteSingleTransaction(id) {
             if (confirm('هل أنت متأكد من حذف هذه العملية؟')) {
                 let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
@@ -603,7 +694,368 @@
             }
         }
 
-        // --- التقارير اليومية ---
+        // --- توزيع الأموال والشركاء ---
+        let distPartners = 2;
+        let distMode = 'equal';
+
+        function openDistributionModal() {
+            let total = parseFloat(document.getElementById('grand-total').innerText);
+            if (total === 0) {
+                alert('لا يوجد مبلغ لتوزيعه. الرجاء إدخال الفئات النقدية في الحاسبة أولاً.');
+                return;
+            }
+            document.getElementById('dist-total-display').innerText = total.toFixed(2) + ' ريال';
+            
+            const modal = document.getElementById('distribution-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => modal.classList.remove('opacity-0'), 10);
+            
+            renderDistInputs();
+            document.getElementById('dist-results').classList.add('hidden');
+        }
+
+        function closeDistributionModal() {
+            const modal = document.getElementById('distribution-modal');
+            modal.classList.add('opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function changeDistMode() {
+            distMode = document.getElementById('dist-mode').value;
+            renderDistInputs();
+        }
+
+        function changePartnersCount(delta) {
+            let newCount = distPartners + delta;
+            if (newCount < 2) newCount = 2;
+            if (newCount > 20) newCount = 20; 
+            distPartners = newCount;
+            document.getElementById('dist-count').value = distPartners;
+            renderDistInputs();
+        }
+
+        function renderDistInputs() {
+            const container = document.getElementById('dist-inputs');
+            container.innerHTML = '';
+            
+            let total = parseFloat(document.getElementById('grand-total').innerText);
+
+            for (let i = 1; i <= distPartners; i++) {
+                let inputHtml = '';
+                if (distMode === 'equal') {
+                    let share = (total / distPartners).toFixed(2);
+                    inputHtml = `<div class="text-sm font-black text-gray-500 bg-gray-100 dark:bg-gray-700 px-3 py-2 rounded-lg">${share} ريال</div>`;
+                } else if (distMode === 'percent') {
+                    inputHtml = `
+                        <div class="flex items-center gap-2 w-32">
+                            <input type="number" id="dist-val-${i}" placeholder="0" min="0" max="100" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-center font-bold focus:ring-2 focus:ring-primary outline-none">
+                            <span class="font-bold text-gray-500">%</span>
+                        </div>
+                    `;
+                } else if (distMode === 'amount') {
+                    inputHtml = `
+                        <div class="flex items-center gap-2 w-36">
+                            <input type="number" id="dist-val-${i}" placeholder="0" min="0" class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-center font-bold focus:ring-2 focus:ring-primary outline-none">
+                            <span class="font-bold text-gray-500 text-sm">ريال</span>
+                        </div>
+                    `;
+                }
+
+                let rowHtml = `
+                    <div class="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700 transition hover:bg-white dark:hover:bg-gray-800 shadow-sm">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/30 text-primary flex items-center justify-center font-black text-sm">${i}</div>
+                            <input type="text" id="dist-name-${i}" value="شريك ${i}" class="w-24 sm:w-32 bg-transparent font-bold text-gray-800 dark:text-gray-100 border-b border-dashed border-gray-300 dark:border-gray-600 focus:outline-none focus:border-primary px-1">
+                        </div>
+                        ${inputHtml}
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', rowHtml);
+            }
+        }
+
+        function calculateDistribution() {
+            let total = parseFloat(document.getElementById('grand-total').innerText);
+            let targets = [];
+
+            if (distMode === 'equal') {
+                let share = total / distPartners;
+                for (let i = 1; i <= distPartners; i++) {
+                    targets.push({
+                        name: document.getElementById(`dist-name-${i}`).value || `شريك ${i}`,
+                        target: share
+                    });
+                }
+            } else if (distMode === 'percent') {
+                let sumPercent = 0;
+                for (let i = 1; i <= distPartners; i++) {
+                    let val = parseFloat(document.getElementById(`dist-val-${i}`).value) || 0;
+                    sumPercent += val;
+                    targets.push({
+                        name: document.getElementById(`dist-name-${i}`).value || `شريك ${i}`,
+                        target: (val / 100) * total
+                    });
+                }
+                if (Math.abs(sumPercent - 100) > 0.1) {
+                    alert('خطأ: مجموع النسب المئوية للشركاء يجب أن يكون بالضبط 100%');
+                    return;
+                }
+            } else if (distMode === 'amount') {
+                let sumAmount = 0;
+                for (let i = 1; i <= distPartners; i++) {
+                    let val = parseFloat(document.getElementById(`dist-val-${i}`).value) || 0;
+                    sumAmount += val;
+                    targets.push({
+                        name: document.getElementById(`dist-name-${i}`).value || `شريك ${i}`,
+                        target: val
+                    });
+                }
+                if (Math.abs(sumAmount - total) > 0.1) {
+                    alert(`خطأ: مجموع المبالغ المدخلة (${sumAmount}) لا يساوي المبلغ الإجمالي بالدرج (${total})`);
+                    return;
+                }
+            }
+
+            let pool = {};
+            denominations.forEach(d => {
+                if (counts[d.value] > 0) pool[d.value] = counts[d.value];
+            });
+
+            let results = targets.map(t => ({
+                name: t.name,
+                target: t.target,
+                received: 0,
+                bills: {}
+            }));
+
+            let undistributed = 0;
+            let undistributedBills = {};
+            
+            let denomValues = denominations.map(d => d.value).sort((a, b) => b - a);
+
+            for (let val of denomValues) {
+                while (pool[val] && pool[val] > 0) {
+                    let eligiblePartners = results.filter(p => parseFloat((p.target - p.received).toFixed(2)) >= val);
+                    
+                    if (eligiblePartners.length > 0) {
+                        eligiblePartners.sort((a, b) => (b.target - b.received) - (a.target - a.received));
+                        let chosen = eligiblePartners[0];
+                        chosen.received += val;
+                        chosen.bills[val] = (chosen.bills[val] || 0) + 1;
+                        pool[val]--;
+                    } else {
+                        undistributed += val;
+                        undistributedBills[val] = (undistributedBills[val] || 0) + 1;
+                        pool[val]--;
+                    }
+                }
+            }
+
+            renderDistResults(results, undistributed, undistributedBills);
+        }
+
+        function renderDistResults(results, undistributed, undistributedBills) {
+            const container = document.getElementById('dist-results');
+            container.innerHTML = '<h3 class="text-xl font-bold border-b dark:border-gray-700 pb-2 text-primary">توزيع الشركاء (اضغط على الشريك للتفاصيل)</h3>';
+
+            window.lastDistResults = { results, undistributed, undistributedBills };
+
+            results.forEach((res, index) => {
+                let diff = res.target - res.received;
+                let isComplete = diff <= 0.01;
+                let statusClass = !isComplete ? 'text-red-500 bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800' : 'text-green-600 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
+                let statusText = !isComplete ? `ناقص: ${diff.toFixed(2)}` : 'مكتمل';
+
+                let cardHtml = `
+                    <div onclick="openPartnerModal(${index})" class="bg-white dark:bg-darkCard rounded-2xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5 shadow-sm hover:border-primary cursor-pointer transition transform active:scale-[0.98] group relative overflow-hidden">
+                        <div class="absolute inset-y-0 right-0 w-1.5 bg-primary transform origin-right transition-transform duration-300 scale-y-0 group-hover:scale-y-100"></div>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="font-black text-xl text-gray-800 dark:text-gray-100 flex items-center gap-2 mb-2">
+                                    <i class="ph ph-user text-primary text-2xl"></i> ${res.name}
+                                </div>
+                                <div class="text-xs font-bold px-2.5 py-1 rounded-lg inline-block border ${statusClass}">
+                                    ${statusText}
+                                </div>
+                            </div>
+                            <div class="text-left flex flex-col items-end">
+                                <div class="font-black text-2xl text-green-600 dark:text-green-400">${res.received.toFixed(2)} <span class="text-sm font-bold text-gray-500">ريال</span></div>
+                                <div class="text-sm text-primary font-bold mt-2 flex items-center gap-1 opacity-70 group-hover:opacity-100 transition">
+                                    عرض التفاصيل <i class="ph ph-caret-left"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+
+            if (undistributed > 0) {
+                let uBillsHtml = '';
+                denominations.forEach(d => {
+                    if (undistributedBills[d.value]) {
+                        uBillsHtml += `
+                            <div class="flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-700/50 shadow-sm">
+                                <div class="w-8 h-8 rounded-full border-2 ${d.color} flex items-center justify-center font-black text-xs">
+                                    ${d.icon}
+                                </div>
+                                <div class="font-bold text-sm text-amber-800 dark:text-amber-500">
+                                    <span class="text-amber-600 dark:text-amber-400 text-base">${undistributedBills[d.value]}</span> × ${d.label}
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                container.insertAdjacentHTML('beforeend', `
+                    <div class="bg-amber-50 dark:bg-amber-900/10 rounded-2xl border border-amber-200 dark:border-amber-800 p-4 sm:p-5 shadow-sm mt-4">
+                        <div class="flex items-center gap-2 text-amber-700 dark:text-amber-500 font-black mb-2 text-lg">
+                            <i class="ph ph-warning-circle text-2xl"></i>
+                            مبالغ غير موزعة (تحتاج إلى صرافة/فكة)
+                        </div>
+                        <div class="font-black text-2xl mb-3 text-amber-800 dark:text-amber-400">${undistributed.toFixed(2)} ريال</div>
+                        <div class="mb-2 text-sm font-bold text-amber-700 dark:text-amber-500">الأوراق المتبقية بالدرج:</div>
+                        <div class="flex flex-wrap gap-2">
+                            ${uBillsHtml}
+                        </div>
+                    </div>
+                `);
+            }
+
+            container.insertAdjacentHTML('beforeend', `
+                <button onclick="shareDistributionWhatsApp()" class="w-full mt-4 bg-green-500 hover:bg-green-600 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition shadow-sm text-lg">
+                    <i class="ph ph-whatsapp-logo text-2xl"></i>
+                    مشاركة التوزيع كرسالة نصية
+                </button>
+            `);
+
+            container.classList.remove('hidden');
+            
+            setTimeout(() => {
+                container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        function openPartnerModal(index) {
+            if (!window.lastDistResults || !window.lastDistResults.results[index]) return;
+            const res = window.lastDistResults.results[index];
+
+            document.getElementById('partner-modal-name').innerText = res.name;
+            document.getElementById('partner-modal-target').innerText = res.target.toFixed(2);
+            document.getElementById('partner-modal-received').innerText = res.received.toFixed(2);
+
+            let diff = res.target - res.received;
+            let isComplete = diff <= 0.01;
+            const statusEl = document.getElementById('partner-modal-status');
+            statusEl.innerText = !isComplete ? `ناقص: ${diff.toFixed(2)}` : 'مكتمل';
+            statusEl.className = !isComplete ? 'text-sm font-bold px-2 py-0.5 rounded-md bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400' : 'text-sm font-bold px-2 py-0.5 rounded-md bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400';
+
+            const billsContainer = document.getElementById('partner-modal-bills');
+            billsContainer.innerHTML = '';
+            
+            let hasBills = false;
+            denominations.forEach(d => {
+                if (res.bills[d.value]) {
+                    hasBills = true;
+                    billsContainer.insertAdjacentHTML('beforeend', `
+                        <div class="flex items-center justify-between bg-white dark:bg-gray-800 p-3 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full border-2 ${d.color} flex items-center justify-center font-black text-sm">
+                                    ${d.icon}
+                                </div>
+                                <div class="font-bold text-gray-800 dark:text-gray-200">${d.label}</div>
+                            </div>
+                            <div class="font-black text-lg text-primary bg-blue-50 dark:bg-blue-900/20 px-4 py-1.5 rounded-xl border border-blue-100 dark:border-blue-800">
+                                ${res.bills[d.value]} <span class="text-xs font-bold text-gray-500 dark:text-gray-400 ml-1">ورقة</span>
+                            </div>
+                        </div>
+                    `);
+                }
+            });
+
+            if (!hasBills) {
+                billsContainer.innerHTML = '<div class="text-center text-gray-400 font-bold py-6 bg-gray-50 dark:bg-gray-800/50 rounded-xl">لم يستلم أي ورقة نقدية</div>';
+            }
+
+            const modal = document.getElementById('partner-details-modal');
+            const content = document.getElementById('partner-details-content');
+            
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                if(window.innerWidth < 640) {
+                    content.classList.remove('translate-y-full');
+                } else {
+                    content.classList.remove('scale-95');
+                }
+            }, 10);
+        }
+
+        function closePartnerModal() {
+            const modal = document.getElementById('partner-details-modal');
+            const content = document.getElementById('partner-details-content');
+            
+            modal.classList.add('opacity-0');
+            if(window.innerWidth < 640) {
+                content.classList.add('translate-y-full');
+            } else {
+                content.classList.add('scale-95');
+            }
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 300);
+        }
+
+        function shareDistributionWhatsApp() {
+            if (!window.lastDistResults) return;
+            const { results, undistributed, undistributedBills } = window.lastDistResults;
+            
+            let message = "*📊 توزيع الأموال - Cashora*\n\n";
+            
+            results.forEach(res => {
+                message += `👤 *${res.name}*\n`;
+                message += `المستحق: ${res.target.toFixed(2)} ريال\n`;
+                message += `المستلم: ${res.received.toFixed(2)} ريال\n`;
+                let diff = res.target - res.received;
+                if (diff > 0.01) message += `(متبقي له: ${diff.toFixed(2)} ريال)\n`;
+                
+                message += `الفئات النقدية المُسلمة:\n`;
+                let hasBills = false;
+                denominations.forEach(d => {
+                    if (res.bills[d.value]) {
+                        message += `- ${res.bills[d.value]} × ${d.label}\n`;
+                        hasBills = true;
+                    }
+                });
+                if (!hasBills) message += `- لا يوجد\n`;
+                message += `\n`;
+            });
+
+            if (undistributed > 0) {
+                message += `⚠️ *المبلغ الغير موزع (يحتاج فكة):*\n`;
+                message += `${undistributed.toFixed(2)} ريال\n`;
+                denominations.forEach(d => {
+                    if (undistributedBills[d.value]) {
+                        message += `- ${undistributedBills[d.value]} × ${d.label}\n`;
+                    }
+                });
+                message += `\n`;
+            }
+
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-SA') + ' - ' + now.toLocaleTimeString('ar-SA');
+            message += `🕒 ${dateStr}\n`;
+
+            const encodedMessage = encodeURIComponent(message);
+            window.open(`https://wa.me/?text=${encodedMessage}`, '_blank');
+        }
+
         function toggleReports() {
             const modal = document.getElementById('reports-modal');
             if (modal.classList.contains('hidden')) {
@@ -622,6 +1074,8 @@
 
         function loadReports() {
             const container = document.getElementById('reports-content');
+            if (!container) return; // حماية إضافية
+
             let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
 
             if (history.length === 0) {
@@ -692,21 +1146,18 @@
             });
         }
 
-        // دالة التعديل (الجديدة)
         function editTransaction(id) {
             let history = JSON.parse(localStorage.getItem('cashHistory') || '[]');
             const trans = history.find(t => t.id === id);
             if (!trans) return;
 
-            editingTransactionId = id; // تفعيل وضع التعديل
+            editingTransactionId = id;
 
-            // تصفير الخانات أولاً
             denominations.forEach(denom => {
                 counts[denom.value] = 0;
                 document.getElementById(`input-${denom.value}`).value = '0';
             });
 
-            // تعبئة الخانات بقيم التقرير
             trans.details.forEach(d => {
                 const denomObj = denominations.find(den => den.label === d.label);
                 if (denomObj) {
@@ -715,12 +1166,10 @@
                 }
             });
 
-            calculate(); // إعادة الحساب
+            calculate();
 
-            // إغلاق نافذة التقارير والعودة للحاسبة
             toggleReports();
             
-            // تمرير الشاشة للأعلى لرؤية الحاسبة بوضوح
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
